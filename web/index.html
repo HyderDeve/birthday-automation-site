@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Birthday offers</title>
+<style>
+  body {
+    font: 16px system-ui;
+    max-width: 24rem;
+    margin: auto;
+    padding: 1rem
+  }
+
+  input,
+  button {
+    width: 100%;
+    box-sizing: border-box;
+    padding: .7rem;
+    margin: .3rem 0 1rem;
+    font: inherit
+  }
+
+  [type=checkbox] {
+    width: auto
+  }
+</style>
+<h1>Get a birthday treat</h1>
+<form id="f">
+  <label>Name<input id="nm" required maxlength="60" pattern=".*\S.*" autocomplete="name"></label>
+  <label>WhatsApp number<input id="ph" required type="tel" pattern="(\+92|0)3[0-9]{9}" placeholder="03001234567"
+      autocomplete="tel"></label>
+  <label>Birthday<input id="bd" required type="date" min="1900-01-01"></label>
+  <p><label><input id="ok" type="checkbox" required> I agree to receive offers from <span id="rn"></span> on WhatsApp.
+      Reply STOP to opt out.</label></p>
+  <button>Join</button>
+</form>
+<p id="msg" role="status"></p>
+<script>
+  // One block per restaurant. The QR code links to this page with ?r=<restaurant_id>.
+  const RESTAURANTS = {
+    1: {
+      name: "XYZ Restaurant",
+      formId: "1FAIpQLSf1Y6HMxmz5v1-4VeXWLMbzuGDJDJ6ywv4IMsKhPjpYsbvK0A",
+      entry: { name: "2005620554", phone: "1045781291", birthday: "1065046570", consent: "839337160" }
+    }
+  };
+  const shop = RESTAURANTS[new URLSearchParams(location.search).get("r")];
+  if (shop) rn.textContent = shop.name;
+  else { f.hidden = true; msg.textContent = "Please scan the restaurant’s QR code again."; }
+  bd.max = new Date().toLocaleDateString("en-CA"); // today, as YYYY-MM-DD
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const [year, month, day] = bd.value.split("-").map(Number);
+    const ENTRY = shop.entry;
+    const q = "entry." + ENTRY.birthday;
+    const data = new URLSearchParams({
+      ["entry." + ENTRY.name]: nm.value.trim(),
+      ["entry." + ENTRY.phone]: ph.value.replace(/^(\+92|0)/, "92"), // survives Sheets number formatting
+      [q + "_year"]: year,
+      [q + "_month"]: month,
+      [q + "_day"]: day,
+      ["entry." + ENTRY.consent]: "I agree" // must match the form option exactly
+    });
+    const b = f.querySelector("button");
+    b.disabled = true;
+    try {
+      await fetch(`https://docs.google.com/forms/d/e/${shop.formId}/formResponse`, { method: "POST", mode: "no-cors", body: data });
+      f.hidden = true;
+      msg.textContent = "Submitted. Thank you!";
+    } catch {
+      b.disabled = false;
+      msg.textContent = "No connection. Please try again.";
+    }
+  };
+</script>
