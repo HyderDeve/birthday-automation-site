@@ -1,76 +1,66 @@
-<!doctype html>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Birthday offers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&display=swap">
 <style>
-  body {
-    font: 16px system-ui;
-    max-width: 24rem;
-    margin: auto;
-    padding: 1rem
-  }
-
-  input,
-  button {
-    width: 100%;
-    box-sizing: border-box;
-    padding: .7rem;
-    margin: .3rem 0 1rem;
-    font: inherit
-  }
-
-  [type=checkbox] {
-    width: auto
-  }
+:root{color-scheme:light;--bg:#2E1238;--card:#fff;--ink:#2E1238;--line:#cbb8d1}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#160819;--card:#2a1c30;--ink:#FFF6E9;--line:#6d5675}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;font:16px 'Bricolage Grotesque',system-ui;color:var(--ink);background:var(--bg) radial-gradient(#FFB52E55 2px,transparent 3px) 0 0/34px 34px}
+main{width:100%;max-width:25rem;background:var(--card);border-radius:28px;overflow:hidden}
+header{background:#FFB52E;color:#2E1238;padding:1.6rem 1.5rem;border-bottom:3px dashed #2E1238}
+header p{margin:0}h1{margin:.3rem 0 0;font-size:2.1rem;line-height:1.1;font-weight:800}
+form,#msg,.pp{padding:0 1.5rem}form{padding-top:1.3rem}
+label{display:block;font-weight:600}
+input{width:100%;margin:.35rem 0 1rem;padding:.8rem 1rem;font:inherit;color:inherit;background:transparent;border:2px solid var(--line);border-radius:12px}
+input:focus-visible,button:focus-visible{outline:3px solid #FFB52E;outline-offset:2px}
+.ok{display:flex;gap:.6rem;font-weight:400;margin:0 0 1rem}.ok input{width:1.2rem;height:1.2rem;flex:none;margin:.1rem 0}
+button{width:100%;padding:1rem;font:700 1.1rem 'Bricolage Grotesque',system-ui;color:#fff;background:#B8303B;border:0;border-radius:99px;cursor:pointer}
+button:disabled{opacity:.6}#msg{font-weight:600}.pp{text-align:center}a{color:inherit}
 </style>
-<h1>Get a birthday treat</h1>
+<main><header><p id="rn"></p><h1>Make your day special with us</h1><p>Get 10% off your birthday party arrangements</p></header>
 <form id="f">
-  <label>Name<input id="nm" required maxlength="60" pattern=".*\S.*" autocomplete="name"></label>
-  <label>WhatsApp number<input id="ph" required type="tel" pattern="(\+92|0)3[0-9]{9}" placeholder="03001234567"
-      autocomplete="tel"></label>
-  <label>Birthday<input id="bd" required type="date" min="1900-01-01"></label>
-  <p><label><input id="ok" type="checkbox" required> I agree to receive offers from <span id="rn"></span> on WhatsApp.
-      Reply STOP to opt out.</label></p>
-  <button>Join</button>
-</form>
-<p><a href="privacy.html">Privacy policy</a></p>
-<p id="msg" role="status"></p>
+<label>Your name<input id="nm" required maxlength="60" pattern=".*\S.*" autocomplete="name"></label>
+<label>WhatsApp number<input id="ph" required type="tel" pattern="(\+92|0)3[0-9]{9}" placeholder="03001234567" autocomplete="tel"></label>
+<label>Birthday<input id="bd" required type="date" min="1900-01-01"></label>
+<label class="ok"><input id="ok" type="checkbox" required><span>I agree to receive offers from this restaurant on WhatsApp. Reply STOP to opt out.</span></label>
+<button>Claim my treat</button></form>
+<p id="msg" role="status"></p><p class="pp"><a href="privacy.html">Privacy policy</a></p></main>
 <script>
-  // One block per restaurant. The QR code links to this page with ?r=<restaurant_id>.
-  const RESTAURANTS = {
-    1: {
-      name: "XYZ Restaurant",
-      formId: "1FAIpQLSf1Y6HMxmz5v1-4VeXWLMbzuGDJDJ6ywv4IMsKhPjpYsbvK0A",
-      entry: { name: "2005620554", phone: "1045781291", birthday: "1065046570", consent: "839337160" }
-    }
-  };
-  const shop = RESTAURANTS[new URLSearchParams(location.search).get("r")];
-  if (shop) rn.textContent = shop.name;
-  else { f.hidden = true; msg.textContent = "Please scan the restaurant’s QR code again."; }
-  bd.max = new Date().toLocaleDateString("en-CA"); // today, as YYYY-MM-DD
+// One block per restaurant. The QR code links to this page with ?r=<restaurant_id>.
+const RESTAURANTS = {
+  1: {
+    name: "XYZ Restaurant",
+    formId: "1FAIpQLSf1Y6HMxmz5v1-4VeXWLMbzuGDJDJ6ywv4IMsKhPjpYsbvK0A",
+    entry: { name: "2005620554", phone: "1045781291", birthday: "1065046570", consent: "839337160" }
+  }
+};
+const shop = RESTAURANTS[new URLSearchParams(location.search).get("r")];
+if (shop) rn.textContent = shop.name;
+else { f.hidden = true; msg.textContent = "Please scan the restaurant’s QR code again."; }
+bd.max = new Date().toLocaleDateString("en-CA"); // today, as YYYY-MM-DD
 
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const [year, month, day] = bd.value.split("-").map(Number);
-    const ENTRY = shop.entry;
-    const q = "entry." + ENTRY.birthday;
-    const data = new URLSearchParams({
-      ["entry." + ENTRY.name]: nm.value.trim(),
-      ["entry." + ENTRY.phone]: ph.value.replace(/^(\+92|0)/, "92"), // survives Sheets number formatting
-      [q + "_year"]: year,
-      [q + "_month"]: month,
-      [q + "_day"]: day,
-      ["entry." + ENTRY.consent]: "I agree" // must match the form option exactly
-    });
-    const b = f.querySelector("button");
-    b.disabled = true;
-    try {
-      await fetch(`https://docs.google.com/forms/d/e/${shop.formId}/formResponse`, { method: "POST", mode: "no-cors", body: data });
-      f.hidden = true;
-      msg.textContent = "Submitted. Thank you!";
-    } catch {
-      b.disabled = false;
-      msg.textContent = "No connection. Please try again.";
-    }
-  };
+f.onsubmit = async e => {
+  e.preventDefault();
+  const [year, month, day] = bd.value.split("-").map(Number);
+  const ENTRY = shop.entry;
+  const q = "entry." + ENTRY.birthday;
+  const data = new URLSearchParams({
+    ["entry." + ENTRY.name]: nm.value.trim(),
+    ["entry." + ENTRY.phone]: ph.value.replace(/^(\+92|0)/, "92"), // survives Sheets number formatting
+    [q + "_year"]: year,
+    [q + "_month"]: month,
+    [q + "_day"]: day,
+    ["entry." + ENTRY.consent]: "I agree" // must match the form option exactly
+  });
+  const b = f.querySelector("button");
+  b.disabled = true;
+  try {
+    await fetch(`https://docs.google.com/forms/d/e/${shop.formId}/formResponse`, { method: "POST", mode: "no-cors", body: data });
+    f.hidden = true;
+    msg.textContent = "Submitted. Thank you!";
+  } catch {
+    b.disabled = false;
+    msg.textContent = "No connection. Please try again.";
+  }
+};
 </script>
